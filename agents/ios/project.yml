@@ -1,0 +1,59 @@
+# PW Sentinel — iOS. Generated into PWSentinel.xcodeproj by XcodeGen (the CI
+# workflow does this; locally: `brew install xcodegen && xcodegen generate`).
+name: PWSentinel
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: "${APPLE_TEAM_ID}"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  PWSentinel:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/App
+      - path: Resources
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: PW Sentinel
+        CFBundleName: PW Sentinel
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIUserInterfaceStyle: Dark
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: "Only when you switch on location sharing: the last fix is sent to your own Sentinel so the Devices page can show where this phone is."
+        UIBackgroundModes: [fetch, processing]
+        BGTaskSchedulerPermittedIdentifiers: [com.example.pwsentinel.report]
+        LSApplicationQueriesSchemes: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.pwsentinel
+        INFOPLIST_KEY_CFBundleDisplayName: PW Sentinel
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_STRICT_CONCURRENCY: minimal
+    entitlements:
+      path: Resources/PWSentinel.entitlements
+      properties: {}
+schemes:
+  PWSentinel:
+    build:
+      targets:
+        PWSentinel: all
+    run:
+      config: Debug
+    archive:
+      config: Release

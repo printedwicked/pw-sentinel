@@ -1,0 +1,17 @@
+# /projects/blocklist/ — the Threat Feed. Four virtual files served by
+# index.php from one cached build:
+#   feed.txt   one address per line, # header with generated/expires
+#   feed.json  the same with per-entry detail, signed
+#   feed.sig   detached Ed25519 signature over the bytes of feed.txt
+#   feed.pub   the signing key (hex)
+# Real files win. Everything else in the folder is the page.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /projects/blocklist/
+
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  RewriteRule ^feed\.(txt|json|sig|pub)$ index.php?fmt=$1 [L,QSA]
+</IfModule>

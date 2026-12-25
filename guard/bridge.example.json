@@ -1,0 +1,15 @@
+{
+  "adguard": {"url": "http://GUARD_VPN_IP:3080", "user": "pwguard", "pass": "the AdGuard UI password"},
+  "hub": "https://sentinel.example.com/admin/security/hub/device.php",
+  "feed": {
+    "url": "https://sentinel.example.com/projects/blocklist/feed.txt",
+    "pub": "the hub's Ed25519 public key (64 hex, shown on the Intel and Sites pages)"
+  },
+  "sentinel_local": {
+    "url": "https://sentinel.example.com/admin/security/hub/guard.php",
+    "host": "sentinel.example.com",
+    "token": "the hub's guard_token"
+  },
+  "upload_s": 60,
+  "devices": {}
+}

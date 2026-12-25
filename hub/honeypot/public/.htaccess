@@ -1,0 +1,8 @@
+# PW Sentinel honey domain: every path is answered by index.php.
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteCond %{REQUEST_URI} !^/index\.php$
+  RewriteRule ^ index.php [L,QSA]
+</IfModule>

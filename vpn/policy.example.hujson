@@ -1,0 +1,30 @@
+// Example access policy for the VPN control server (HuJSON, Tailscale policy syntax).
+// Trust tiers are node tags the hub sets through the control server's API (includes/sec/trust.php);
+// this file says what each tag may reach, so changing a device's tier never touches the policy.
+// Replace the user names with your own; tag:server is the machine running PW Guard and the gateway.
+{
+  "groups": {
+    "group:owner": ["owner@"],
+    "group:crew":  ["friend1@", "friend2@"],
+  },
+
+  "tagOwners": {
+    "tag:server":     ["group:owner"],
+    "tag:trusted":    ["group:owner"],
+    "tag:member":     ["group:owner"],
+    "tag:guest":      ["group:owner"],
+    "tag:quarantine": ["group:owner"],
+  },
+
+  "acls": [
+    // the owner and trusted devices: everything
+    {"action": "accept", "src": ["group:owner", "tag:trusted"], "dst": ["group:owner:*", "tag:server:*", "tag:trusted:*", "tag:member:*", "tag:guest:*"]},
+    // members: PW Guard DNS (53), the agent gateway (8787) and the intranet page (80) on the server
+    {"action": "accept", "src": ["tag:member"], "dst": ["tag:server:53", "tag:server:8787", "tag:server:80"]},
+    // guests: DNS only
+    {"action": "accept", "src": ["tag:guest"], "dst": ["tag:server:53"]},
+    // crew users (untiered devices): DNS, the gateway, the intranet page, and each other
+    {"action": "accept", "src": ["group:crew"], "dst": ["tag:server:53", "tag:server:8787", "tag:server:80", "group:crew:*"]},
+    // tag:quarantine has no rule: it reaches nothing
+  ],
+}

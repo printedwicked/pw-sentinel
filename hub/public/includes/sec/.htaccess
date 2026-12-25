@@ -1,0 +1,5 @@
+# PW Sentinel internals — never served over HTTP.
+# This is the only deny the repository ships: nothing denies the rest of /includes/ for you.
+# Keep it when you copy the folder, and on nginx (which ignores .htaccess) add
+#   location ^~ /includes/ { deny all; }
+Require all denied

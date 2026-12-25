@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<!-- Free-team build: no capabilities. The paid-team build adds
+     com.apple.developer.networking.networkextension (packet-tunnel-provider)
+     and an App Group for the Guard tunnel. -->
+</dict>
+</plist>

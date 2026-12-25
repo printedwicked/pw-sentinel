@@ -1,0 +1,8 @@
+# PW Sentinel decoys (EXAMPLE). Paste inside the <IfModule mod_rewrite.c> block of the site's root
+# .htaccess, before any catch-all front controller. The rewrite is internal (no redirect): the
+# scanner sees a 200 at the path it asked for and PHP still sees the original REQUEST_URI.
+#
+# These two paths match the example catalogue in includes/sec/decoys.php. Replace both lists with
+# your own bait paths and keep that list private: a published bait list is one attackers skip.
+    RewriteCond %{REQUEST_URI} !^/admin/security/
+    RewriteRule ^(bait-example\.env|backup-example\.sql)$ /admin/security/decoy.php [L,NC]

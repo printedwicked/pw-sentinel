@@ -1,0 +1,44 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, sodium
+      - name: lint
+        run: find hub tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: smoke
+        run: php tests/smoke.php
+  windows-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: agents/windows/go/go.mod
+          cache-dependency-path: agents/windows/go/go.sum
+      - name: test
+        run: cd agents/windows/go && go test ./internal/...
+      - name: vet (windows)
+        run: cd agents/windows/go && GOOS=windows go vet ./...
+      - name: build
+        run: bash agents/windows/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwsentinel-win
+          path: agents/windows/go/dist/win/
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile guard/pw-guard.py guard/sentinel-agent-gw.py
+      - run: sh -n agents/linux/pw-sentinel-agent.sh && sh -n agents/linux/install.sh

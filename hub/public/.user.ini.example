@@ -1,0 +1,4 @@
+; Load Sentinel in front of every PHP request on this document root (PHP-FPM / CGI read .user.ini).
+; Copy to .user.ini and use the absolute path of your checkout. With mod_php use the same line in
+; php.ini, or "php_value auto_prepend_file ..." in .htaccess.
+auto_prepend_file = /var/www/hub/public/includes/sec/seclog.php

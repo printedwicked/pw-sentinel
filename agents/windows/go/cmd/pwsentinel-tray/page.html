@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PW Sentinel</title>
+<style>
+  :root{--bg:#111418;--panel:#1a1f26;--line:#2a313b;--fg:#e6e9ee;--mute:#8d97a5;--ok:#2d9a4e;--warn:#d69614;--bad:#c43030;--acc:#3b7ddd}
+  *{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;display:flex}
+  aside{width:196px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px 10px}
+  aside h1{font-size:15px;margin:4px 8px 12px;font-weight:600}aside h1 small{display:block;color:var(--mute);font-weight:400;font-size:11px;margin-top:2px}
+  aside a{display:block;padding:7px 10px;border-radius:7px;color:var(--fg);text-decoration:none;cursor:pointer;font-size:13px}
+  aside a:hover{background:#222a34}aside a.on{background:var(--acc)}aside a small{color:var(--mute);font-size:11px;margin-left:4px}aside a.on small{color:#d6e4fb}
+  aside .sep{height:1px;background:var(--line);margin:8px 6px}aside .grow{flex:1}
+  aside .foot{font-size:11px;color:var(--mute);padding:6px 10px}
+  main{flex:1;overflow:auto;padding:16px 18px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(min-width:1500px){ .cards{grid-template-columns:1.4fr 1fr 1fr} .cards .wide.top{grid-column:1;grid-row:1/3} .cards .wide.bottom{grid-column:2/-1} }
+  section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  section h2{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mute);margin:0 0 10px;font-weight:600;display:flex;align-items:center;gap:8px}
+  section h2 .right{margin-left:auto}
+  .wide{grid-column:1/-1}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;gap:10px;font-size:15px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--mute);flex:none}
+  .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}.dot.busy{background:var(--acc);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.4}}
+  .kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;margin:6px 0 0 22px;color:var(--mute);font-size:13px}.kv b{color:var(--fg);font-weight:500}
+  .nums{display:flex;gap:18px;margin:8px 0 0 22px}.nums div{min-width:70px}.nums .n{font-size:22px;font-weight:600;line-height:1.1}.nums .n.bad{color:#ff9a9a}.nums .k{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
+  button,.btn{background:#222a34;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+  button:hover{border-color:#445060}button.primary{background:var(--acc);border-color:var(--acc)}button:disabled{opacity:.5;cursor:default}button.sm{padding:3px 9px;font-size:12px}
+  ul{list-style:none;margin:0;padding:0}li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline}li:first-child{border-top:0}
+  .tag{font-size:11px;padding:1px 7px;border-radius:10px;background:#2a313b;color:var(--mute);white-space:nowrap}
+  .tag.ok{color:#9fe3b4}.tag.applied{color:#9fd0ff}.tag.failed{color:#ffb3b3}.tag.monitor{color:#ffd98a}.tag.off{color:var(--mute)}
+  .f.bad .tag{color:#ffb3b3}.f.warn .tag{color:#ffd98a}
+  pre{margin:0;font:12px/1.5 Consolas,"Cascadia Mono",monospace;color:#c9d1d9;white-space:pre-wrap;max-height:420px;overflow:auto}
+  .mute{color:var(--mute)}.right{margin-left:auto}
+  input[type=password],input[type=text]{background:#0d1014;border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:6px 9px;font:inherit;width:100%}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center}.modal.on{display:flex}
+  .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;width:440px}
+  .modal h3{margin:0 0 8px;font-size:15px}.modal p{color:var(--mute);font-size:13px;margin:0 0 12px}
+  .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .note{font-size:12px;color:var(--mute);margin-top:6px}
+</style></head>
+<body>
+<aside>
+  <h1>PW Sentinel<small id="host"></small></h1>
+  <a class="on" data-go="device">This device</a>
+  <div class="sep"></div>
+  <a data-go="index">Dashboard</a>
+  <a data-go="views">Views <small>globe · heat maps</small></a>
+  <a data-go="sites">Sites <small>fleet</small></a>
+  <a data-go="devices">Devices <small>node · network</small></a>
+  <a data-go="intel">Intel</a>
+  <a data-go="gate">Gate</a>
+  <a data-go="honey">Honey</a>
+  <a data-go="geo">Geo</a>
+  <div class="grow"></div>
+  <a id="keyBtn"><small style="margin:0">Sentinel key…</small></a>
+  <div class="foot" id="foot"></div>
+</aside>
+<main>
+  <div class="cards">
+    <section class="wide top">
+      <h2>This device <span class="right"><button id="btnReport" class="primary sm" title="Report to Sentinel now">Check in now</button></span></h2>
+      <div class="row" style="font-size:18px;margin-bottom:12px"><span class="dot" id="dotP"></span><b id="protect">Starting…</b></div>
+      <div class="stack">
+        <div>
+          <div class="row"><span class="dot" id="dotS"></span><b>Sentinel</b> <span id="sLabel" class="mute">connecting to the service…</span></div>
+          <div class="kv" id="sKv"></div>
+        </div>
+        <div>
+          <div class="row"><span class="dot" id="dotV"></span><b>VPN</b> <span id="vLabel" class="mute">—</span><span class="right"><button id="btnVpn" class="sm" style="display:none"></button></span></div>
+          <div class="kv" id="vKv"></div>
+        </div>
+        <div>
+          <div class="row"><span class="dot" id="dotG"></span><b>PW Guard</b> <span id="gLabel" class="mute">—</span></div>
+          <div class="nums" id="gNums"></div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Posture <span class="mute" id="findCount"></span></h2>
+      <ul id="findings"><li class="mute">—</li></ul>
+    </section>
+    <section>
+      <h2>Policy <span class="mute" id="mode"></span></h2>
+      <ul id="policy"><li class="mute">—</li></ul>
+    </section>
+    <section class="wide bottom">
+      <h2>Agent log <span class="right"><button id="btnLog" class="sm">refresh</button></span></h2>
+      <pre id="log">—</pre>
+    </section>
+  </div>
+</main>
+<div class="modal" id="keyModal"><div class="box">
+  <h3>Sentinel dashboard key</h3>
+  <p>The admin pages (Dashboard, Views, Sites, Devices…) open with the same <code>?key=</code> you use in the browser. It is kept encrypted for your Windows account only.</p>
+  <input type="password" id="keyInput" placeholder="dash_token from config.php" autocomplete="off">
+  <div class="note" id="keyNote"></div>
+  <div class="acts"><button id="keyCancel">Cancel</button><button id="keySave" class="primary">Save</button></div>
+</div></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = n => (n==null?'—':Number(n).toLocaleString());
+function ago(ts){ if(!ts) return 'never'; const d=(Date.now()/1000-ts); if(d<60) return 'just now'; if(d<3600) return Math.floor(d/60)+' min ago'; if(d<172800) return Math.floor(d/3600)+' h ago'; return Math.floor(d/86400)+' days ago'; }
+function sLabel(s){
+  switch(s.state){
+    case 'ok': return (s.device_id?`reporting as #${s.device_id} ${esc(s.device_name)} · `:'reporting · ')+ago(s.last_report);
+    case 'reporting': return 'checking in…';
+    case 'vpn_down': return 'VPN is down · last report '+ago(s.last_report);
+    case 'refused': return 'refused by Sentinel (device paused?) · '+ago(s.last_report);
+    case 'error': return 'can’t reach Sentinel · last report '+ago(s.last_report)+(s.detail?' · '+esc(s.detail):'');
+    case 'starting': return 'starting…';
+  } return esc(s.state);
+}
+let HAVEKEY=false, PENDING=null;
+// the phone app's one-liner, same rules as agent.ProtectLabel
+function protect(s){
+  if(s.state==='starting') return 'Starting…';
+  if(!s.vpn_up||s.state==='vpn_down') return 'Unprotected · VPN down';
+  const p=(s.policy||[]).find(p=>p.key==='pw_dns'); const dns=p?(p.want?p.result:'off'):'';
+  if(s.mode==='monitor') return 'Monitoring · VPN '+esc(s.vpn_ip)+' · not enforcing yet';
+  if(dns==='off') return 'Unprotected · PW Guard DNS off in policy';
+  if(/^failed/.test(dns)) return 'Unprotected · PW Guard DNS '+esc(dns);
+  return 'Protected · VPN '+esc(s.vpn_ip);
+}
+function render(s){
+  const pr=protect(s); $('#protect').innerHTML=pr;
+  $('#dotP').className='dot '+(s.busy?'busy':/^Unprotected|^Starting/.test(pr)?'':/^Monitoring/.test(pr)?'warn':'ok');
+  $('#host').textContent = s.hostname||'';
+  // Sentinel
+  $('#sLabel').innerHTML = sLabel(s);
+  const bad=(s.findings||[]).filter(f=>f.level==='bad').length, n=(s.findings||[]).length;
+  $('#dotS').className='dot '+(s.busy?'busy':(['vpn_down','error','refused','starting'].includes(s.state)?'':(bad?'bad':(n?'warn':'ok'))));
+  $('#sKv').innerHTML = [['mode',(s.mode==='monitor'?'monitor (observe only)':'enforce')+' · every '+Math.round((s.report_s||900)/60)+' min'],['next check-in', s.next_report?new Date(s.next_report*1000).toLocaleTimeString():'—'],['agent', esc(s.version)+' ('+esc(s.arch)+')'+(s.update_note&&s.update_note!=='ok'&&!/^ok:/.test(s.update_note)?' · update '+esc(s.update_note):'')],['gateway',esc(s.gateway)]]
+    .map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+  // VPN (Tailscale)
+  const t=s.tailscale||{installed:true,running:s.vpn_up,ip:s.vpn_ip,state:s.vpn_up?'Running':'down'};
+  let vl, vd, kv=[];
+  if(!t.installed){ vl='Tailscale is not installed'; vd=''; }
+  else if(!t.running){ vl='down · '+esc(t.state||'stopped'); vd='bad'; }
+  else { vl='up · '+esc(t.ip)+(t.hub_online===false?' · <span style="color:#ffb3b3">hub unreachable</span>':''); vd=(t.hub_online===false?'warn':'ok');
+    kv=[['node',esc(t.node||'')+(t.tailnet?' on '+esc(t.tailnet):'')],['control',esc((t.control||'').replace(/^https?:\/\//,''))],['hub',t.hub_online==null?'—':(t.hub_online?(t.hub_relay?'online via relay '+esc(t.hub_relay):'online, direct'):'unreachable')],['DNS',t.corp_dns?'through PW Guard (Tailscale DNS on)':'<span style="color:#ffd98a">not through PW Guard</span>'],['peers',t.peers_online+' of '+t.peers+' online'+(t.exit_node?' · exit node '+esc(t.exit_node):'')],['Tailscale',esc(t.version||'')]]; }
+  $('#vLabel').innerHTML=vl; $('#dotV').className='dot '+vd; $('#vKv').innerHTML=kv.map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+  const vb=$('#btnVpn'); if(!t.installed){vb.style.display='none';} else { vb.style.display=''; vb.textContent=t.running?'Disconnect':'Reconnect'; vb.dataset.what=t.running?'down':'up'; vb.disabled=!!PENDING; }
+  // PW Guard
+  const g=s.vpn_guard;
+  if(!g||!g.linked){ $('#gLabel').textContent=t.corp_dns?'DNS on · not linked to a card yet (next check-in)':'not linked'; $('#dotG').className='dot'; $('#gNums').innerHTML=''; }
+  else { $('#gLabel').innerHTML=(g.on?'on':'<span style="color:#ffd98a">off — the server has not seen this node lately</span>')+' · '+esc(g.host)+' · node '+esc(g.node); $('#dotG').className='dot '+(g.on?'ok':'warn');
+    $('#gNums').innerHTML=`<div><div class="n">${num(g.lookups_24h)}</div><div class="k">lookups 24h</div></div><div><div class="n ${g.blocked_24h?'bad':''}">${num(g.blocked_24h)}</div><div class="k">refused</div></div><div><div class="n">${num(g.feed_hits_24h)}</div><div class="k">feed hits</div></div><div><div class="n">${num(g.feed_count)}</div><div class="k">feed entries</div></div>`; }
+  // posture / policy
+  $('#findCount').textContent = n?`· ${n}`:'· all clear';
+  $('#findings').innerHTML = n ? s.findings.map(f=>`<li class="f ${f.level}"><span class="tag">${f.level==='bad'?'✖':'⚠'}</span>${esc(f.label)}</li>`).join('') : '<li class="mute">Nothing flagged on this machine.</li>';
+  $('#mode').textContent = s.mode==='monitor'?'· monitor: nothing is changed':'· enforce';
+  $('#policy').innerHTML = (s.policy||[]).map(p=>{ let r=p.want?p.result:'off'; let cls=r.split(/[:\s]/)[0]; return `<li>${esc(p.label)}<span class="right tag ${esc(cls)}">${esc(r)}</span></li>`; }).join('');
+  $('#foot').textContent = 'updated '+new Date((s.updated||0)*1000).toLocaleTimeString();
+  $('#btnReport').disabled = !!s.busy;
+}
+async function refresh(){ try{ const s = JSON.parse(await window.pwStatus()); render(s); }catch(e){ $('#sLabel').textContent='agent service is not running'; $('#dotS').className='dot'; } }
+async function loadLog(){ try{ const el=$('#log'); el.textContent = await window.pwLog(120) || '(empty)'; el.scrollTop = el.scrollHeight; }catch(e){ $('#log').textContent='(no log: '+e+')'; } }
+$('#btnReport').onclick = async()=>{ $('#btnReport').disabled=true; try{ await window.pwReport(); }catch(e){} setTimeout(refresh,1500); setTimeout(loadLog,6000); };
+$('#btnVpn').onclick = async()=>{ const w=$('#btnVpn').dataset.what; PENDING=w; $('#btnVpn').disabled=true; $('#vLabel').textContent=(w==='up'?'reconnecting…':'disconnecting…'); try{ await window.pwVpn(w); }catch(e){ $('#vLabel').textContent='failed: '+e; } PENDING=null; setTimeout(refresh,800); setTimeout(loadLog,3000); };
+$('#btnLog').onclick = loadLog;
+document.querySelectorAll('aside a[data-go]').forEach(a=>a.onclick=async()=>{ const g=a.dataset.go; if(g==='device') return; try{ if(!(await hasKey())){ openKey('That page needs the dashboard key first.'); return; } }catch(e){ openKey('The saved key can\'t be read right now, so there is no need to type it again: '+e); return; } window.pwGo(g); });
+function openKey(note){ $('#keyNote').textContent=note||''; $('#keyInput').value=''; $('#keyModal').classList.add('on'); $('#keyInput').focus(); }
+$('#keyBtn').onclick=()=>openKey(HAVEKEY?'A key is saved. Enter a new one to replace it.':'');
+$('#keyCancel').onclick=()=>$('#keyModal').classList.remove('on');
+$('#keySave').onclick=async()=>{ const v=$('#keyInput').value.trim(); if(!v) return; try{ await window.pwSetKey(v); HAVEKEY=true; $('#keyModal').classList.remove('on'); $('#keyBtn').innerHTML='<small style="margin:0">Sentinel key ✓</small>'; }catch(e){ $('#keyNote').textContent='could not save: '+e; } };
+$('#keyInput').onkeydown=e=>{ if(e.key==='Enter') $('#keySave').click(); };
+// Asked again on every section click: coming back from a section reloads this page, and the reply to that
+// click (pwHome) can land on this page's first call, which then has no true/false in it. Hence the retry.
+async function hasKey(){ let v=await window.pwHasKey(); if(typeof v!=='boolean') v=await window.pwHasKey(); HAVEKEY=v===true;
+  if(HAVEKEY) $('#keyBtn').innerHTML='<small style="margin:0">Sentinel key ✓</small>'; return HAVEKEY; }
+hasKey().catch(()=>{});
+refresh(); loadLog(); setInterval(refresh, 10000);
+</script>
+</body></html>

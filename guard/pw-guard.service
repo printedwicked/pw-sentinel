@@ -1,0 +1,15 @@
+[Unit]
+Description=PW Guard bridge (AdGuard Home query log -> PW Sentinel)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/pw-guard/pw-guard.py run
+Environment=PW_GUARD_CONF=/etc/pw-guard/bridge.json PW_GUARD_STATE=/etc/pw-guard/state.json
+# PLACEHOLDER: "vpn-control" is not a real command. Replace it with the command that lists your
+# VPN control server's nodes as JSON, e.g. a docker exec into its container (see guard/README.md).
+Environment="VPN_NODES_CMD=vpn-control nodes list -o json"
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,125 @@
+# PW Sentinel — iOS build (agents/ios).
+#
+#   * PR touching agents/ios           → "check": simulator build, no signing, no secrets. It checks
+#                                                what merges, so it stays on PRs.
+#   * workflow_dispatch, or a tag sentinel-ios-v* → "check" + "ipa": unsigned device build packaged as an .ipa
+#                                                artifact for free-Apple-ID sideloading (Sideloadly/AltStore,
+#                                                re-sign every 7 days).
+#   * workflow_dispatch with testflight=true   → "testflight": signed with the App Store Connect API key
+#                                                (paid team) and uploaded to TestFlight. Needs secrets:
+#                                                ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (base64 of the .p8),
+#                                                and the variable APPLE_TEAM_ID.
+#
+#   No push runs: macOS minutes bill at ~10x Linux and the push run repeated the PR's check
+#   (on every branch, so twice per PR push). Build an .ipa on demand: Actions > PW Sentinel iOS > Run workflow,
+#   or push a tag:  git tag sentinel-ios-v1.2.3 && git push origin sentinel-ios-v1.2.3
+name: PW Sentinel iOS
+
+on:
+  pull_request:
+    paths: ['agents/ios/**', '.github/workflows/ios.yml']
+  push:
+    tags: ['sentinel-ios-v*']
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: 'Sign with the ASC API key and upload to TestFlight (paid team)'
+        type: boolean
+        default: false
+
+concurrency:
+  # a PR: a new push cancels its older run. Manual / tag runs: never cancelled.
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.ref) || format('{0}-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: agents/ios
+
+jobs:
+  check:
+    name: Simulator build (no signing)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: xcodebuild -version; xcrun simctl list runtimes | head -20
+      - name: XcodeGen
+        run: brew install xcodegen && xcodegen generate
+      - name: Build for simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project PWSentinel.xcodeproj -scheme PWSentinel -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tail -60
+
+  ipa:
+    name: Unsigned IPA (free Apple ID sideload)
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: xcodebuild -version
+      - name: XcodeGen
+        run: brew install xcodegen && xcodegen generate
+      - name: Archive (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project PWSentinel.xcodeproj -scheme PWSentinel -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/PWSentinel.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive | tail -40
+      - name: Package .ipa
+        run: |
+          mkdir -p build/Payload && cp -R build/PWSentinel.xcarchive/Products/Applications/PWSentinel.app build/Payload/
+          cd build && zip -qr PW-Sentinel-ios-unsigned.ipa Payload && ls -la PW-Sentinel-ios-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PW-Sentinel-ios-unsigned
+          path: agents/ios/build/PW-Sentinel-ios-unsigned.ipa
+          retention-days: 30
+
+  testflight:
+    name: Sign + TestFlight (paid team)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.testflight }}
+    needs: check
+    runs-on: macos-15
+    env:
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: xcodebuild -version
+      - name: XcodeGen
+        run: brew install xcodegen && xcodegen generate
+      - name: API key
+        run: |
+          mkdir -p ~/.private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" | base64 --decode > ~/.private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+      - name: Archive (cloud-managed signing)
+        run: |
+          set -o pipefail
+          xcodebuild -project PWSentinel.xcodeproj -scheme PWSentinel -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/PWSentinel.xcarchive \
+            -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+            -authenticationKeyPath ~/.private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8 \
+            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} \
+            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CURRENT_PROJECT_VERSION=${{ github.run_number }} archive | tail -40
+      - name: Export
+        run: |
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/PWSentinel.xcarchive -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8 \
+            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} | tail -40

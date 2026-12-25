@@ -1,0 +1,144 @@
+/* PW Sentinel — shared layout + contrast layer.
+
+   Every Sentinel page (dashboard, Views, Sites, Intel, Devices,
+   Gate, Honey, Geo) carries its own inline <style>, and each grew its
+   header, tables and panels separately. This file is linked AFTER that
+   inline block on every page, so it wins on equal specificity, and it fixes
+   the things that were broken everywhere at once:
+
+     - header links (<a class="t">) were never styled and showed as the
+       browser's default blue / visited purple on near-black;
+     - the header did not wrap, so on a phone (and in the Android app's
+       WebView) the badges and the "you:" line printed on top of each other
+       and the nav ran off the right edge;
+     - wide tables squeezed text columns to a few characters, so rows grew
+       hundreds of pixels tall, or pushed the page sideways;
+     - the dim text tokens sat at ~4.5:1. Every text token below is ≥5.7:1
+       against all four surfaces of its theme (bg, panel, panel2, chip),
+       measured with the WCAG formula — numbers beside each.
+
+   sentinel.js wraps every table in a horizontal scroller (.sx) so a table can
+   keep readable columns and scroll inside its panel instead of the page. */
+
+/* ---- contrast tokens --------------------------------------------------- */
+:root {
+  --dim: #7f9fb0;        /* 7.19 bg · 6.67 panel · 6.28 panel2 · 6.25 chip   (was #5f8698, 4.46–5.14) */
+}
+:root[data-theme="light"] {
+  --dim: #33596a;        /* 6.81 bg · 7.56 panel · 6.63 panel2 · 6.58 chip   (was #4a7585, 4.38–5.03) */
+  --accent: #005f75;     /* 6.54 · 7.26 · 6.37 · 6.31                        (was #0091b0, 3.2–3.7) */
+  --ok: #00664c;         /* 6.30 · 6.99 · 6.13 · 6.08                        (was #009a76, 3.1–3.6) */
+  --warn: #735209;       /* 6.44 · 7.14 · 6.27 · 6.21                        (was #b5851c, 2.9–3.3) */
+  --bad: #963817;        /* 6.58 · 7.30 · 6.41 · 6.35                        (was #d1521a, 3.7–4.3) */
+  --glow: 0, 95, 117;
+}
+
+/* Nothing on these pages should ever take the UA's link blue/purple. */
+a { color: var(--accent); }
+a:visited { color: var(--accent); }
+
+/* ---- header ------------------------------------------------------------ */
+header {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  column-gap: 10px;
+}
+header > * { min-width: 0; }
+header h1 { white-space: nowrap; }
+header .live { white-space: normal; overflow-wrap: anywhere; }
+header .live b { white-space: nowrap; }
+header #posture { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+header #posture .badge { margin-left: 0; }
+
+/* Header links as chips, same as the header buttons. */
+header a.t,
+header a.back {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--chip); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 5px 10px; font-size: 12px; line-height: 1.3;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+header a.t:visited, header a.back:visited { color: var(--ink); }
+header a.t:hover, header a.t:focus-visible,
+header a.back:hover, header a.back:focus-visible {
+  color: var(--accent); border-color: var(--accent); outline: none;
+}
+header a:focus-visible, header button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The group of page links (sentinel.js gathers a run of header links into
+   one .snav so they wrap as a unit instead of interleaving with the clock). */
+.snav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* ---- panels, grids, text ----------------------------------------------- */
+main { min-width: 0; }
+.panel, .kpi, .dev, .node, .cols > *, .two > *, .three > *, .fleet > *, .nodes > * { min-width: 0; }
+.panel h2 { flex-wrap: wrap; row-gap: 6px; }
+.panel h2 .meta { overflow-wrap: anywhere; }
+.kpi .n { font-size: clamp(20px, 1.2vw + 12px, 28px); white-space: nowrap; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.kv > * { min-width: 0; overflow-wrap: anywhere; }
+.post .i { min-width: 0; overflow-wrap: anywhere; }
+.dev .md, .dev .row .v, .node .st { overflow-wrap: anywhere; }
+.enrol, .notice, .aibrief, div.hint, span.hint, p.hint { overflow-wrap: break-word; }
+.rulebar > input.t { min-width: 0 !important; flex: 1 1 220px; }
+
+/* ---- tables ------------------------------------------------------------ */
+.sx { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.sx > table { width: 100%; }
+/* A scrolling table can afford real columns: free-text cells get a floor so
+   they stop collapsing into a 4-character stack, and the table scrolls. */
+/* (min-width is ignored on table cells; in auto layout `width` acts as the
+   floor, and the column still grows past it when there is room.) */
+td.wrap, td.rsn, td.why { width: 16rem; min-width: 16rem; overflow-wrap: anywhere; word-break: normal; }
+/* Not `anywhere` here: that lets the min-content width fall to one letter,
+   and the auto table layout then squeezed "why" columns to a single
+   character per line (Devices rules / Intel recommendations). */
+td.hint { width: 12rem; min-width: 12rem; overflow-wrap: break-word; }
+td.wrap { max-width: 32rem; }
+td .u { max-width: 22rem; }
+td .btns { flex-wrap: nowrap; }
+details.rep pre { max-width: min(42rem, 80vw); }
+.tab table { min-width: 640px; }
+
+/* Panel headings/fixed bits must not ride sideways with a scrolled table. */
+.panel > h2, .tabs { position: relative; }
+
+/* ---- phone / app WebView widths ---------------------------------------- */
+@media (max-width: 760px) {
+  header { position: static; padding: 10px 12px; gap: 8px; }
+  header .grow { display: none; }
+  header #you, header .live { flex: 1 1 100%; }
+  .snav { flex: 1 1 100%; }
+  header a.t, header a.back { padding: 6px 10px; }
+  main { padding: 10px 10px 48px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi { padding: 10px 12px; }
+  .post { grid-template-columns: 1fr; }
+  .stats { gap: 10px 14px; }
+  .panel h2 .meta { flex-basis: 100%; margin-left: 0; }
+  .panel h2 button.t.small { float: none; margin: 0; }
+  .barrow .lbl { width: 64px; }
+  .tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .tabs button { white-space: nowrap; flex: 0 0 auto; }
+  .tabs .search { flex: 0 0 9rem; margin-left: 4px; }
+  footer { padding: 10px 12px 30px; }
+}
+
+/* Humans vs machines bar: a thin segment cut its own label to "34 hum".
+   Each segment is at least as wide as its label; the other one gives way. */
+.gabar .seg { flex: 0 1 auto; min-width: max-content; }
+.pill, .chip, .badge, .tag, .rec, .sc, .edge, .mode { white-space: nowrap; }
+
+/* Tab strips: labels stay on one line; on a phone the strip scrolls sideways
+   (Views' "Clean vs hostile" was breaking into three lines). */
+.tabs > * { white-space: nowrap; }
+@media (max-width: 760px) { .tabs > * { flex: 0 0 auto; } }
+th { white-space: nowrap; }
+
+/* Devices network map: a panel-coloured halo behind every label so names
+   stay legible where they cross an edge or a neighbour's label. The hub's
+   own label now sits ABOVE the hub (devices.html.php), clear of the side
+   nodes' labels, which hang below them. */
+.netmap text { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }

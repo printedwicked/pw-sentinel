@@ -1,0 +1,27 @@
+# Local quickstart: the hub on http://localhost:8080 with an empty MariaDB.
+#   docker compose up -d
+#   open http://localhost:8080/admin/security/?key=demo-dashboard-key
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: sentinel
+      MARIADB_USER: sentinel
+      MARIADB_PASSWORD: sentinel-demo  # pragma: allowlist secret (demo only)
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - ./hub/schema:/docker-entrypoint-initdb.d:ro
+      - db:/var/lib/mysql
+  hub:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./hub/public:/var/www/html
+      - ./docker/config.docker.php:/var/www/html/includes/sec/config.php:ro
+    depends_on:
+      - db
+volumes:
+  db:

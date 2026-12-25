@@ -1,0 +1,15 @@
+[Unit]
+Description=PW Sentinel agent gateway (VPN only)
+After=network-online.target tailscaled.service
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/pw-guard/sentinel-agent-gw.py run
+Environment=PW_GUARD_CONF=/etc/pw-guard/bridge.json PW_AGENT_DIR=/etc/pw-guard/agent PW_AGENT_PORT=8787
+# PLACEHOLDER: "vpn-control" is not a real command. Replace it with the command that lists your
+# VPN control server's nodes as JSON, e.g. a docker exec into its container (see guard/README.md).
+Environment="VPN_NODES_CMD=vpn-control nodes list -o json"
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

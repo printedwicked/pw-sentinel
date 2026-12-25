@@ -1,0 +1,17 @@
+# secrets and local state
+hub/public/includes/sec/config.php
+hub/public/includes/sec/agent/sentinel-agent.config.php
+hub/public/includes/sec/cache/
+hub/cache/
+hub/public/.user.ini
+# private keys anywhere in the tree: agent update signing keys (agents/windows/README.md), VPN API keys
+*.key
+pw-agent-signing*
+# third-party browser libraries fetched by scripts/fetch-vendor.sh
+hub/public/admin/security/vendor/*.min.js
+hub/public/admin/security/vendor/countries-110m.json
+# builds
+agents/windows/go/dist/
+agents/ios/PWSentinel.xcodeproj/
+agents/ios/build/
+__pycache__/
